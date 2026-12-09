@@ -1,0 +1,19 @@
+{
+  // Cloudflare Workers の設定。公開の手順は docs/DEPLOY.md
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adthinker",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  // AsyncLocalStorage（AI の使用量の集計）など Node の機能を使うため
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // 画面はハッシュ（#/notes）で切り替えるので、知らないパスは index.html を返す
+    "not_found_handling": "single-page-application",
+    // /api/ai/* は静的ファイルより先に Worker で受ける
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+  // シークレット（ここには書かない）: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
+}

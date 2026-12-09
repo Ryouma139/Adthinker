@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:check": "npm run build && wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -22,9 +24,13 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "wrangler": "^4.172.1"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@^4.24.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

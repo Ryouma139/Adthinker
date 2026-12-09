@@ -18,6 +18,11 @@ function getClient(): Anthropic {
   return client;
 }
 
+/** API キーを明示して使う（Cloudflare Workers のシークレットなど）。呼ばなければ SDK の既定の認証情報を使う */
+export function configureAi(opts: { apiKey: string }) {
+  client = new Anthropic({ apiKey: opts.apiKey });
+}
+
 export class AiUnavailableError extends Error {}
 
 const COLOR_GUIDE = `色の意味:

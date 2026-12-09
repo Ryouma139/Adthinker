@@ -14,3 +14,5 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 *.log
+.wrangler/
+.dev.vars*
