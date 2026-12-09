@@ -1,0 +1,11 @@
+{
+  // 管理サイト用の Cloudflare Worker（静的ファイルだけ）。公開の手順は docs/DEPLOY.md
+  // 入口の守りとして Cloudflare Access を付けること（許可したメールアドレスの人しか開けないようにする）
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adthinker-admin",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist-admin",
+    "not_found_handling": "single-page-application"
+  }
+}

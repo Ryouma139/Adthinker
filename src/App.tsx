@@ -16,8 +16,6 @@ import { FEATURES } from '@/config';
 import { ComingSoon } from '@/components/ComingSoon';
 import { AiConsentDialog } from '@/components/AiConsentDialog';
 import { AiNotice } from '@/components/AiNotice';
-import { AdminScreen } from '@/screens/AdminScreen';
-
 const SCREENS: Record<RouteKey, () => JSX.Element> = {
   home: HomeScreen,
   notes: NotesScreen,
@@ -38,7 +36,6 @@ const SCREENS: Record<RouteKey, () => JSX.Element> = {
       <ComingSoon icon="community" title="コミュニティ" lead="好きな言葉とリリックを分かち合う場所。"
         plans={['好きな言葉・リリック・質問を投稿して、ほかの人と共有する', '気に入った言葉を自分のリリック集に保存する', '日本語から公開し、英語・中国語は後日']} />
     ),
-  admin: AdminScreen,
 };
 
 function Shell() {

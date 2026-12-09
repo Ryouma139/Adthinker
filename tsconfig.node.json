@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["server", "worker", "vite.config.ts"]
+  "include": ["server", "worker", "vite.config.ts", "vite.admin.config.ts"]
 }

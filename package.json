@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:admin": "vite --config vite.admin.config.ts",
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "build:admin": "tsc -p tsconfig.json && vite build --config vite.admin.config.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "deploy:check": "npm run build && wrangler deploy --dry-run --outdir .wrangler/dry-run"
+    "deploy:check": "npm run build && wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "deploy:admin": "npm run build:admin && wrangler deploy -c wrangler.admin.jsonc",
+    "deploy:admin:check": "npm run build:admin && wrangler deploy -c wrangler.admin.jsonc --dry-run --outdir .wrangler/dry-run-admin"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

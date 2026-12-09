@@ -17,7 +17,7 @@ const NAV: { key: RouteKey; label: string; icon: IconName; hint: string }[] = [
 ];
 
 export function Sidebar({ route }: { route: RouteKey }) {
-  const { state, dispatch, sync } = useStore();
+  const { state, dispatch } = useStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const inbox = state.notes.filter((n) => n.inbox).length;
   const tags = [...new Set(state.notes.flatMap((n) => n.tags))].slice(0, 8);
@@ -64,11 +64,6 @@ export function Sidebar({ route }: { route: RouteKey }) {
       </div>
 
       <div className="side-foot">
-        {sync.role && (
-          <button className={`ghost ${route === 'admin' ? 'on' : ''}`} onClick={() => navigate('admin')}>
-            <Icon name="shield" /> 管理
-          </button>
-        )}
         <button className="ghost" onClick={() => setSettingsOpen(true)}>
           <Icon name="inbox" /> データと設定
         </button>

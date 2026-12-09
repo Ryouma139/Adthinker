@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useStore } from '@/store/store';
 import { relativeTime } from '@/lib/router';
 import { Icon } from '@/components/Icon';
 import { REPORT_REASONS } from '@/lib/community';
@@ -10,25 +9,14 @@ import {
 } from '@/lib/admin';
 
 /**
- * 管理画面（管理者・モデレーターのみ）。
+ * 管理画面（管理者・モデレーターのみ）。管理サイト（src/admin/AdminApp.tsx）の中だけで使う。
  * ここで隠しているのは表示だけで、権限の確認はサーバーが行う。個人のメモの中身はここからは見えない。
  */
 type Tab = 'reports' | 'community' | 'ai' | 'log';
 
-export function AdminScreen() {
-  const { sync } = useStore();
+export function AdminScreen({ role }: { role: 'admin' | 'moderator' }) {
   const [tab, setTab] = useState<Tab>('reports');
-
-  if (!sync.role) {
-    return (
-      <div className="screen">
-        <section className="card coming-soon">
-          <Icon name="shield" size={36} />
-          <div className="big">このページは管理者・モデレーターだけが使えます</div>
-        </section>
-      </div>
-    );
-  }
+  const sync = { role };
 
   const tabs: { key: Tab; label: string; adminOnly?: boolean }[] = [
     { key: 'reports', label: '通報' },

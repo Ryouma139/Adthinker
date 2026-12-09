@@ -16,3 +16,4 @@ Thumbs.db
 *.log
 .wrangler/
 .dev.vars*
+dist-admin/
