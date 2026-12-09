@@ -194,8 +194,11 @@ async function withFallback<T>(fn: (p: AiProvider) => Promise<T>, opts: AiCallOp
       return { data: await fn(claudeProvider), via: 'claude' };
     } catch (e) {
       // 認証なし・サーバなし（静的ホスティング等）のときは、以後ローカルに切り替える
-      if (e instanceof UnavailableError || e instanceof TypeError || e instanceof SyntaxError) claudeAvailable = false;
-      else if (e instanceof LimitedError) {
+      if (e instanceof UnavailableError || e instanceof TypeError || e instanceof SyntaxError) {
+        claudeAvailable = false;
+        // 黙って切り替えると「AI が効いていない」理由が分からないので、1 回だけ知らせる
+        if (!opts.background) notify('AI（Claude）につながらないため、簡易モードで動いています。サーバーの設定を確認してください');
+      } else if (e instanceof LimitedError) {
         // 裏で動く処理（読みの自動入力など）では知らせない
         if (!opts.background) notify(e.message);
       } else throw e;
