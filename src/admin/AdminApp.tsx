@@ -90,9 +90,14 @@ function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     });
     setBusy(false);
-    // 登録の有無を外から探られないよう、失敗の理由は細かく出さない
-    if (error && !/signups not allowed|not found/i.test(error.message)) setErr('送れませんでした。時間をおいて試してください');
-    else setSent(true);
+    if (!error) return setSent(true);
+    console.error('[admin] signInWithOtp', error);
+    // 登録の有無を外から探られないよう、「登録がない」ときは送れたように見せる
+    if (/signups not allowed|not found/i.test(error.message)) return setSent(true);
+    if (error.status === 429 || /rate limit/i.test(error.message)) {
+      return setErr('メールの送信回数の上限に達しました。Supabase の標準のメールは 1 時間に数通までです。しばらく待ってから試してください');
+    }
+    setErr(`送れませんでした（${error.message}）`);
   };
 
   return (
