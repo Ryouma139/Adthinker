@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 接続情報（.env.example だけ共有する）
+.env
+.env.*
+!.env.example
+
+# Supabase CLI のローカル作業ファイル
+supabase/.temp/
+supabase/.branches/
+
+.DS_Store
+Thumbs.db
+*.log
