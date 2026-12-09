@@ -4,25 +4,47 @@ import { builtinIcon } from './icons';
 import { localReading } from './kana';
 import { canonicalTag } from './normalize';
 import { judgeColor } from './colorRules';
+import { cloudConfigured, supabase } from './sync';
 
 /**
  * AI の窓口。各画面は ai.suggestNote / ai.breakdownTask だけを呼ぶ。
  * サーバ（/api/ai）で Claude が使えればそれを、使えなければ簡易ルールで代わりの提案を返す。
  */
 
+/** サーバーが使用量を数えるため、クラウド同期のログイン情報（アクセストークン）を付けて送る */
+async function authHeader(): Promise<Record<string, string>> {
+  if (!cloudConfigured) return {};
+  const { data } = await supabase().auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const r = await fetch(`/api/ai${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
   });
   const json = await r.json().catch(() => ({}));
   if (r.status === 503) throw new UnavailableError(json.message ?? 'AI unavailable');
+  if (r.status === 429 || r.status === 401) throw new LimitedError(json.message ?? 'AI を使えませんでした');
   if (!r.ok) throw new Error(json.message ?? `AI error ${r.status}`);
   return json as T;
 }
 
 class UnavailableError extends Error {}
+/** 利用上限・ログイン切れ。この回は簡易モードで続け、理由を知らせる（次の呼び出しではまた試す） */
+class LimitedError extends Error {}
+
+/* ---------- お知らせ（上限に達したときなど。画面の下に短く出す） ---------- */
+
+const noticeListeners = new Set<(message: string) => void>();
+export function onAiNotice(fn: (message: string) => void) {
+  noticeListeners.add(fn);
+  return () => noticeListeners.delete(fn);
+}
+function notify(message: string) {
+  for (const fn of noticeListeners) fn(message);
+}
 
 export const claudeProvider: AiProvider = {
   name: 'claude',
@@ -173,7 +195,10 @@ async function withFallback<T>(fn: (p: AiProvider) => Promise<T>, opts: AiCallOp
     } catch (e) {
       // 認証なし・サーバなし（静的ホスティング等）のときは、以後ローカルに切り替える
       if (e instanceof UnavailableError || e instanceof TypeError || e instanceof SyntaxError) claudeAvailable = false;
-      else throw e;
+      else if (e instanceof LimitedError) {
+        // 裏で動く処理（読みの自動入力など）では知らせない
+        if (!opts.background) notify(e.message);
+      } else throw e;
     }
   }
   return { data: await fn(localProvider), via: 'local' };

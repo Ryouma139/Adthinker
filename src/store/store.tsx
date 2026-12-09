@@ -9,6 +9,7 @@ import type { Collections } from '@/lib/db';
 import { createSaver, loadCollections, loadPrefs, savePrefs } from './persist';
 import { cloudConfigured, createSync, isRemote, type RemoteChanges, type SyncStatus } from '@/lib/sync';
 import type { Session } from '@supabase/supabase-js';
+import { fetchMyRole } from '@/lib/community';
 
 /**
  * アプリ全体の状態。データは IndexedDB、画面の設定は localStorage に保存する（persist.ts）。
@@ -228,6 +229,8 @@ export interface SyncInfo {
   enabled: boolean;
   status: SyncStatus;
   session: Session | null;
+  /** 管理画面に入れるか（表示の切り替え用。権限そのものはサーバーの RLS で守る） */
+  role: 'admin' | 'moderator' | null;
   syncNow(): void;
 }
 
@@ -287,9 +290,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (prev && (prev.notes !== c.notes || prev.lexicon !== c.lexicon || prev.tasks !== c.tasks || prev.icons !== c.icons)) engine.current?.schedule();
   }, [state, ready]);
 
+  // ログインしている人が変わったら、ロールを読み直す
+  const [role, setRole] = useState<SyncInfo['role']>(null);
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) return setRole(null);
+    let alive = true;
+    fetchMyRole().then((r) => alive && setRole(r)).catch(() => alive && setRole(null));
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
   const sync = useMemo<SyncInfo>(
-    () => ({ enabled: syncEnabled, status: syncStatus, session, syncNow: () => engine.current?.syncNow() }),
-    [syncEnabled, syncStatus, session],
+    () => ({ enabled: syncEnabled, status: syncStatus, session, role, syncNow: () => engine.current?.syncNow() }),
+    [syncEnabled, syncStatus, session, role],
   );
   const value = useMemo(() => ({ state, dispatch, sync }), [state, sync]);
   // 読み込みは通常一瞬。サンプルデータが一瞬見えてから入れ替わるのを避けるため、読み込むまで描かない

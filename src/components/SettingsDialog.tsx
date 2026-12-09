@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { fetchMyAiQuota } from '@/lib/community';
 import { useStore } from '@/store/store';
 import { downloadBackup, parseBackup, type ParsedBackup } from '@/lib/backup';
 import { relativeTime } from '@/lib/router';
@@ -11,6 +12,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<ParsedBackup | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [quota, setQuota] = useState<Awaited<ReturnType<typeof fetchMyAiQuota>>>(null);
+  useEffect(() => {
+    if (sync.enabled && sync.session) fetchMyAiQuota().then(setQuota);
+  }, [sync.enabled, sync.session]);
 
   const exportNow = () => {
     downloadBackup({ notes: state.notes, lexicon: state.lexicon, posts: state.posts, tasks: state.tasks, icons: state.icons });
@@ -54,7 +59,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               </p>
               <ul className="consent-list small">
                 <li>通信できないときもこの端末ではそのまま使え、つながったときに送ります</li>
-                <li>コミュニティの投稿はクラウドに送っていません</li>
+                <li>コミュニティに投稿したものだけは、ほかの人にも公開されます（表示されるのは設定した名前だけで、メールアドレスは出ません）</li>
+                <li>AI を使った回数と費用の目安は記録しますが、送った内容は保存しません</li>
               </ul>
             </>
           ) : (
@@ -110,6 +116,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <button className={state.aiConsent === 'denied' ? 'on' : ''} onClick={() => dispatch({ type: 'ai/consent', value: 'denied' })}>オフ（簡易モード）</button>
             <button className={state.aiConsent === 'unset' ? 'on' : ''} onClick={() => dispatch({ type: 'ai/consent', value: 'unset' })}>使うときに確認</button>
           </div>
+          {quota && (
+            <p className="muted tiny">
+              {quota.enabled ? `今日の利用：${quota.used} / ${quota.limit} 回（日本時間の 0 時に戻ります）` : 'いまは AI 機能を止めています（簡易モードで使えます）'}
+            </p>
+          )}
         </section>
       </div>
     </div>

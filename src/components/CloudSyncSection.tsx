@@ -71,6 +71,11 @@ export function CloudSyncSection() {
         <p className="small">{user?.email} で同期しています。ほかの端末でもこのメールアドレスでログインすると、同じデータが使えます。</p>
       )}
       {msg && <p className={`small ${msg.ok ? 'ok-text' : 'ai-error'}`}>{msg.text}</p>}
+      {user && (
+        <p className="muted tiny">
+          あなたの ID（User UID）：<code className="uid" onClick={() => navigator.clipboard?.writeText(user.id)} title="クリックでコピー">{user.id}</code>
+        </p>
+      )}
     </section>
   );
 }

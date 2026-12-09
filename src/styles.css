@@ -462,3 +462,23 @@ div.hl-new { background: var(--c-orange); }
 /* 起動時のデータ読み込み（store.tsx） */
 .boot { display: grid; place-items: center; min-height: 100vh; font-size: 13px; }
 
+
+/* AI のお知らせ（利用上限など）— 画面下に数秒だけ */
+.ai-notice { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 16px; font-size: 13.5px; box-shadow: 0 8px 30px #0008; z-index: 60; cursor: pointer; }
+
+/* コミュニティ */
+.post-hidden { opacity: .7; border-style: dashed; }
+.report-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.report-form input { flex: 1; min-width: 160px; }
+
+/* 管理画面 */
+.admin-post { margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--line-2); background: var(--bg-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.admin-row { gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.admin-row:last-child { border-bottom: 0; }
+.admin-log { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.admin-note { flex-basis: 100%; word-break: break-all; }
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.limits-form { display: grid; gap: 10px; font-size: 13.5px; }
+.limits-form input[type='number'] { width: 90px; padding: 4px 8px; margin: 0 4px; }
+.card > input, .card > textarea { width: 100%; margin: 6px 0; }
+.uid { cursor: copy; user-select: all; word-break: break-all; }

@@ -194,4 +194,4 @@ export interface AiProvider {
 
 /* ---------- ルーティング ---------- */
 
-export type RouteKey = 'home' | 'notes' | 'graph' | 'analyze' | 'lyrics' | 'ocr' | 'community';
+export type RouteKey = 'home' | 'notes' | 'graph' | 'analyze' | 'lyrics' | 'ocr' | 'community' | 'admin';

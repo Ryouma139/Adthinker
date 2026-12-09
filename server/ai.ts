@@ -8,6 +8,7 @@
 import Anthropic, { CredentialsError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
+import { entriesFromResponse, reportUsage } from './usage';
 
 const MODEL = 'claude-opus-5-5';
 
@@ -237,7 +238,7 @@ export async function breakdownTask(input: { task: string; context?: string }) {
 
 /* ---------- 共通 ---------- */
 
-type Parsed = { parsed_output: unknown; stop_reason: string | null };
+type Parsed = Parameters<typeof entriesFromResponse>[1] & { parsed_output: unknown };
 
 async function call<T extends Parsed>(fn: (c: Anthropic) => Promise<T>): Promise<T> {
   let res: T;
@@ -249,6 +250,8 @@ async function call<T extends Parsed>(fn: (c: Anthropic) => Promise<T>): Promise
     }
     throw e;
   }
+  // 断られた応答も課金されることがあるので、結果を確かめる前に使用量を記録に回す
+  reportUsage(entriesFromResponse(MODEL, res));
   if (res.stop_reason === 'refusal') throw new Error('この内容には AI 提案を出せませんでした');
   if (res.parsed_output == null) throw new Error('AI の応答を読み取れませんでした');
   return res;

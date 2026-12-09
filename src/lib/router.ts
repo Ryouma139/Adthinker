@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RouteKey } from '@/types/domain';
 
-const ROUTES: RouteKey[] = ['home', 'notes', 'graph', 'analyze', 'lyrics', 'ocr', 'community'];
+const ROUTES: RouteKey[] = ['home', 'notes', 'graph', 'analyze', 'lyrics', 'ocr', 'community', 'admin'];
 
 function parse(): RouteKey {
   const h = location.hash.replace(/^#\/?/, '') as RouteKey;
