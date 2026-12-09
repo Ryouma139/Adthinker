@@ -10,6 +10,8 @@ export default defineConfig({
   root: fileURLToPath(new URL('./admin', import.meta.url)),
   // .env.local（VITE_SUPABASE_URL など）はリポジトリの一番上から読む
   envDir: fileURLToPath(new URL('.', import.meta.url)),
+  // ロゴなどは一般向けのアプリと同じ public/ を使う
+  publicDir: fileURLToPath(new URL('./public', import.meta.url)),
   plugins: [react()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5174 },

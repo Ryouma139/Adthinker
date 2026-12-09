@@ -54,7 +54,7 @@ export function AdminApp() {
   return (
     <div className="admin-site">
       <header className="admin-bar">
-        <span className="row gap"><Icon name="shield" /> <b>ADThinker 管理</b></span>
+        <span className="row gap"><img className="brand-mark" src="/logo.png" alt="" /> <b>ADThinker 管理</b></span>
         <span className="row gap">
           <span className="muted small">{session.user.email}</span>
           <button className="ghost sm" onClick={signOut}>ログアウト</button>

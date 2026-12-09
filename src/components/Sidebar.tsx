@@ -25,7 +25,7 @@ export function Sidebar({ route }: { route: RouteKey }) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark" />
+        <img className="brand-mark" src="/logo.png" alt="" />
         <div>
           <div className="brand-name">ADThinker</div>
           <div className="brand-sub">思考を、見える形に</div>
