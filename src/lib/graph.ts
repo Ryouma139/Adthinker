@@ -138,29 +138,88 @@ export function layoutGraph(g: Graph, kind: LayoutKind, w: number, h: number): M
   return force(g, w, h);
 }
 
+/** メモ以外のノード → つながっているメモの角度（メモを円周に均等に並べたとき）の円平均 */
+function anchorAngles(g: Graph, noteAngle: Map<string, number>): Map<string, number> {
+  const acc = new Map<string, { x: number; y: number }>();
+  for (const e of g.edges) {
+    for (const [a, b] of [[e.source, e.target], [e.target, e.source]] as const) {
+      const ang = noteAngle.get(a);
+      if (ang === undefined || noteAngle.has(b)) continue;
+      const v = acc.get(b) ?? { x: 0, y: 0 };
+      v.x += Math.cos(ang); v.y += Math.sin(ang);
+      acc.set(b, v);
+    }
+  }
+  const out = new Map<string, number>();
+  for (const [id, v] of acc) out.set(id, Math.atan2(v.y, v.x));
+  return out;
+}
+
+const TAU = Math.PI * 2;
+const norm = (a: number) => ((a % TAU) + TAU) % TAU;
+
+/**
+ * 円周上の並び順：メモを均等に置いたときの角度を基準に、タグやリリック語を
+ * つながっているメモのすぐ隣へ並べる（線が短くなる）。
+ */
+function circleOrder(g: Graph): GraphNode[] {
+  const notes = g.nodes.filter((n) => n.kind === 'note');
+  const others = g.nodes.filter((n) => n.kind !== 'note');
+  if (!notes.length) return [...g.nodes].sort((a, b) => a.kind.localeCompare(b.kind));
+  const noteAngle = new Map(notes.map((n, i) => [n.id, (i / notes.length) * TAU]));
+  const anchor = anchorAngles(g, noteAngle);
+  // つながりのないノードは最後（2π 寄り）に回す
+  const key = (n: GraphNode) => {
+    const na = noteAngle.get(n.id);
+    if (na !== undefined) return na;
+    const a = anchor.get(n.id);
+    return a === undefined ? TAU + 1 : norm(a) + 1e-6;
+  };
+  const rank = (k: string) => (k === 'note' ? 0 : k === 'word' ? 1 : 2); // メモの直後にリリック語
+  return [...notes, ...others].sort((a, b) => key(a) - key(b) || rank(a.kind) - rank(b.kind) || a.label.localeCompare(b.label));
+}
+
 function circle(g: Graph, w: number, h: number) {
   const pos = new Map<string, Point>();
   const r = Math.min(w, h) * 0.4;
-  const sorted = [...g.nodes].sort((a, b) => a.kind.localeCompare(b.kind));
+  const sorted = circleOrder(g);
   sorted.forEach((n, i) => {
-    const a = (i / sorted.length) * Math.PI * 2 - Math.PI / 2;
+    const a = (i / sorted.length) * TAU - Math.PI / 2;
     pos.set(n.id, { x: w / 2 + Math.cos(a) * r, y: h / 2 + Math.sin(a) * r });
   });
   return pos;
 }
 
-/** 種類ごとの同心円：メモ（内）→ タグ → 言葉（外） */
+/** 種類ごとの同心円：メモ（内）→ リリック語 → タグ（外）。外側のノードはつながるメモの方角に寄せる */
 function radial(g: Graph, w: number, h: number) {
   const pos = new Map<string, Point>();
-  const rings: Record<string, number> = { note: 0.18, tag: 0.32, word: 0.44, keyword: 0.44 };
+  const rings: Record<string, number> = { note: 0.16, word: 0.3, keyword: 0.3, tag: 0.44 };
+  const notes = g.nodes.filter((n) => n.kind === 'note');
+  const noteAngle = new Map(notes.map((n, i) => [n.id, (i / Math.max(1, notes.length)) * TAU - Math.PI / 2]));
+  const anchor = anchorAngles(g, noteAngle);
   const groups = new Map<string, GraphNode[]>();
   g.nodes.forEach((n) => groups.set(n.kind, [...(groups.get(n.kind) ?? []), n]));
   for (const [k, list] of groups) {
     const r = Math.min(w, h) * rings[k];
-    list.forEach((n, i) => {
-      const a = (i / list.length) * Math.PI * 2 + rings[k] * 3;
-      pos.set(n.id, { x: w / 2 + Math.cos(a) * r, y: h / 2 + Math.sin(a) * r });
-    });
+    if (k === 'note') {
+      list.forEach((n) => {
+        const a = noteAngle.get(n.id)!;
+        pos.set(n.id, { x: w / 2 + Math.cos(a) * r, y: h / 2 + Math.sin(a) * r });
+      });
+      continue;
+    }
+    // 目標の角度順に並べ、重ならない最小間隔を保ちつつ目標に近づける
+    const want = list
+      .map((n, i) => ({ n, a: norm(anchor.get(n.id) ?? (i / list.length) * TAU) }))
+      .sort((x, y) => x.a - y.a);
+    const gap = Math.min(TAU / Math.max(1, want.length), 46 / r);
+    const ang = want.map((x) => x.a);
+    for (let pass = 0; pass < 40; pass++)
+      for (let i = 1; i < ang.length; i++) {
+        const d = ang[i] - ang[i - 1];
+        if (d < gap) { const push = (gap - d) / 2; ang[i - 1] -= push; ang[i] += push; }
+      }
+    want.forEach((x, i) => pos.set(x.n.id, { x: w / 2 + Math.cos(ang[i]) * r, y: h / 2 + Math.sin(ang[i]) * r }));
   }
   return pos;
 }
@@ -176,7 +235,11 @@ function force(g: Graph, w: number, h: number, iterations = 320) {
     m: 1 + n.weight * 0.15,
   }));
   const idx = new Map(P.map((p, i) => [p.id, i]));
-  const E = g.edges.map((e) => [idx.get(e.source)!, idx.get(e.target)!] as const);
+  // リリック語の線は短く・強く引き寄せる
+  const E = g.edges.map((e) => {
+    const word = e.kind === 'word';
+    return [idx.get(e.source)!, idx.get(e.target)!, word ? 0.4 : 1, word ? 0.16 : 0.08] as const;
+  });
   const k = Math.sqrt((w * h) / Math.max(1, P.length)) * 0.55;
 
   for (let it = 0; it < iterations; it++) {
@@ -191,11 +254,11 @@ function force(g: Graph, w: number, h: number, iterations = 320) {
         a.vx += dx / a.m; a.vy += dy / a.m;
         b.vx -= dx / b.m; b.vy -= dy / b.m;
       }
-    for (const [s, tg] of E) {
+    for (const [s, tg, len, str] of E) {
       const a = P[s], b = P[tg];
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
-      const f = (d - k) / d * 0.08;
+      const f = (d - k * len) / d * str;
       a.vx += dx * f; a.vy += dy * f;
       b.vx -= dx * f; b.vy -= dy * f;
     }
