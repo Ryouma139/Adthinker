@@ -12,6 +12,8 @@ interface Props {
   compact?: boolean;
   /** キーワードノードの連想イメージ（絵文字）。返せばアイコン表示になる */
   iconOf?: (node: GraphNode) => string | undefined;
+  /** 何も選ばれていない状態で背景をタップしたとき */
+  onBackgroundTap?: () => void;
 }
 
 const W = 1000;
@@ -35,7 +37,7 @@ export function nodeFill(n: GraphNode): string {
  * SVG グラフ描画。パン（背景ドラッグ）・ズーム（ホイール）・ノードドラッグ・
  * ホバー時の近傍ハイライト（関係ないノードを薄くして認知負荷を下げる）に対応。
  */
-export function GraphCanvas({ graph, layout = 'force', selectedId, highlight, onSelect, compact, iconOf }: Props) {
+export function GraphCanvas({ graph, layout = 'force', selectedId, highlight, onSelect, compact, iconOf, onBackgroundTap }: Props) {
   const base = useMemo(() => layoutGraph(graph, layout, W, H), [graph, layout]);
   const [pos, setPos] = useState<Map<string, Point>>(base);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
@@ -80,7 +82,8 @@ export function GraphCanvas({ graph, layout = 'force', selectedId, highlight, on
     drag.current = null;
     if (!d || d.moved) return;
     if (d.mode === 'node') onSelect?.(graph.nodes.find((n) => n.id === d.id) ?? null);
-    else onSelect?.(null);
+    else if (selectedId || !onBackgroundTap) onSelect?.(null);
+    else onBackgroundTap();
   };
   const onWheel = (e: React.WheelEvent) => {
     const p = toSvg(e.clientX, e.clientY);

@@ -10,6 +10,7 @@ import { tagHue } from '@/components/Sidebar';
 import { AiSuggestCard } from '@/components/AiSuggestCard';
 import { BulkOrganizeButton } from '@/components/BulkOrganize';
 import type { Note, NoteColor } from '@/types/domain';
+import { NARROW, useMediaQuery } from '@/lib/useMediaQuery';
 
 type Filter = 'all' | 'inbox' | 'pinned';
 type View = 'editor' | 'board';
@@ -24,6 +25,9 @@ export function NotesScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<View>('editor');
   const [q, setQ] = useState('');
+  // スマホ幅では「一覧」と「エディタ」を切り替えて 1 画面ずつ見せる
+  const narrow = useMediaQuery(NARROW);
+  const [mobileEditing, setMobileEditing] = useState(false);
 
   const list = useMemo(() => {
     let l = [...state.notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
@@ -34,6 +38,9 @@ export function NotesScreen() {
   }, [state.notes, filter, q]);
 
   const note = state.notes.find((n) => n.id === state.selectedNoteId) ?? null;
+  const open = (id: string) => { dispatch({ type: 'note/select', id }); setMobileEditing(true); };
+  const showEditor = !narrow || (mobileEditing && !!note);
+  const showList = !narrow || !showEditor;
 
   return (
     <div className="screen notes-screen">
@@ -49,10 +56,10 @@ export function NotesScreen() {
       </header>
 
       {view === 'board' ? (
-        <Board notes={list} onOpen={(id) => { dispatch({ type: 'note/select', id }); setView('editor'); }} />
+        <Board notes={list} onOpen={(id) => { open(id); setView('editor'); }} />
       ) : (
-        <div className="three-col">
-          <aside className="panel list-panel">
+        <div className={`three-col ${narrow ? (showEditor ? 'm-editor' : 'm-list') : ''}`}>
+          {showList && <aside className="panel list-panel">
             <div className="search">
               <Icon name="search" size={16} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="メモを検索" />
@@ -67,7 +74,7 @@ export function NotesScreen() {
             <BulkOrganizeButton />
             <div className="note-list">
               {list.map((n) => (
-                <button key={n.id} className={`note-row ${n.id === note?.id ? 'sel' : ''}`} onClick={() => dispatch({ type: 'note/select', id: n.id })}>
+                <button key={n.id} className={`note-row ${n.id === note?.id ? 'sel' : ''}`} onClick={() => open(n.id)}>
                   <span className={`dot dot-${n.color}`} />
                   <div className="note-row-main">
                     <div className="note-row-title">
@@ -80,20 +87,23 @@ export function NotesScreen() {
               ))}
               {list.length === 0 && <p className="muted small pad">該当するメモはありません</p>}
             </div>
-            <button className="ghost full" onClick={() => dispatch({ type: 'note/create', note: { body: '', title: '新しいメモ', inbox: false }, select: true })}>
+            <button className="ghost full" onClick={() => { dispatch({ type: 'note/create', note: { body: '', title: '新しいメモ', inbox: false }, select: true }); setMobileEditing(true); }}>
               <Icon name="plus" /> 新しいメモ
             </button>
-          </aside>
+          </aside>}
 
-          {note ? <Editor note={note} /> : <div className="panel empty">メモを選んでください</div>}
-          {note && <ConnectionPanel note={note} />}
+          {showEditor && narrow && (
+            <button className="ghost back-btn" onClick={() => setMobileEditing(false)}>← メモ一覧</button>
+          )}
+          {showEditor && (note ? <Editor note={note} onDeleted={() => setMobileEditing(false)} /> : <div className="panel empty">メモを選んでください</div>)}
+          {showEditor && note && <ConnectionPanel note={note} />}
         </div>
       )}
     </div>
   );
 }
 
-function Editor({ note }: { note: Note }) {
+function Editor({ note, onDeleted }: { note: Note; onDeleted?: () => void }) {
   const { state, dispatch } = useStore();
   const [tagInput, setTagInput] = useState('');
   const [preview, setPreview] = useState(false);
@@ -114,7 +124,7 @@ function Editor({ note }: { note: Note }) {
           {note.inbox && <button className="ghost sm" onClick={() => up({ inbox: false })}><Icon name="inbox" size={14} /> 整理済みにする</button>}
           <button className={`ghost sm ${note.pinned ? 'on' : ''}`} onClick={() => up({ pinned: !note.pinned })}><Icon name="pin" size={14} /></button>
           <button className={`ghost sm ${preview ? 'on' : ''}`} onClick={() => setPreview(!preview)}>{preview ? '編集' : 'キーワード表示'}</button>
-          <button className="ghost sm danger" onClick={() => dispatch({ type: 'note/delete', id: note.id })}><Icon name="trash" size={14} /></button>
+          <button className="ghost sm danger" onClick={() => { dispatch({ type: 'note/delete', id: note.id }); onDeleted?.(); }}><Icon name="trash" size={14} /></button>
         </div>
       </div>
 

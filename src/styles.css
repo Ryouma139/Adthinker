@@ -340,6 +340,41 @@ div.hl-tag { background: var(--c-green); } div.hl-lexicon { background: var(--c-
 .legend summary::before { content: '▸ '; }
 .legend[open] summary::before { content: '▾ '; }
 
+/* graph: 全画面表示（背景タップ / 全画面ボタン） */
+.expand-btn { position: absolute; right: 12px; bottom: 54px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); padding: 4px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.expand-btn:hover { color: var(--text); background: var(--panel-2); }
+.graph-main.expanded .graph-stage { position: fixed; inset: 0; z-index: 30; height: auto; min-height: 0; background: var(--bg); }
+.graph-main.expanded .graph-stage .graph-wrap { border-radius: 0; border: 0; }
+.graph-main.expanded .detail { display: none; }
+.graph-main.expanded .detail.open { display: flex; position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 100px; width: 300px; max-height: none; box-shadow: 0 10px 40px #000a; }
+@media (max-width: 900px) {
+  .graph-main.expanded .detail.open { top: auto; left: 8px; right: 8px; bottom: 96px; width: auto; max-height: 42vh; }
+}
+
+/* notes: スマホ幅。一覧 ⇄ エディタを切り替え、画面の高さに縛られず縦にスクロール */
+@media (max-width: 900px) {
+  .notes-screen { height: auto; min-height: 100%; padding: 14px 12px 32px; gap: 12px; }
+  .notes-screen .screen-head { flex-wrap: wrap; align-items: center; gap: 8px; }
+  .notes-screen .screen-head h1 { margin: 0; }
+  .notes-screen .screen-head p { margin: 0; font-size: 13px; }
+  .three-col { display: flex; flex-direction: column; gap: 12px; }
+  .note-list { flex: none; overflow: visible; }
+  .note-row { padding: 11px 10px; }
+  .note-row-title { flex-wrap: wrap; }
+  .back-btn { align-self: flex-start; padding: 6px 12px; font-size: 13.5px; }
+  .editor { padding: 14px; gap: 10px; overflow: visible; }
+  .editor-bar { gap: 8px; }
+  .editor-bar .row { flex-wrap: wrap; gap: 6px; }
+  .color-row .dot { width: 16px; height: 16px; }
+  .title-input { font-size: 22px; width: 100%; min-width: 0; }
+  .body-input { min-height: 50vh; font-size: 16px; line-height: 1.8; }
+  .body-preview { font-size: 15px; padding: 10px 12px; }
+  .editor-foot { line-height: 1.6; }
+  .three-col .conn-panel { display: flex; overflow: visible; }
+  .imp-row { grid-template-columns: 1fr 100px; }
+  .board { grid-template-columns: 1fr; overflow-x: visible; }
+}
+
 /* graph: スマホ幅。地図の高さを確保し、凡例・件数・ズームが重ならないよう配置 */
 @media (max-width: 900px) {
   .graph-screen { height: auto; min-height: 100%; padding: 12px 12px 24px; }

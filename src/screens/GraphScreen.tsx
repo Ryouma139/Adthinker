@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/store/store';
 import { navigate } from '@/lib/router';
 import { buildGraph, DEFAULT_GRAPH_OPTIONS, neighborsOf, type GraphOptions, type LayoutKind } from '@/lib/graph';
@@ -27,7 +27,16 @@ export function GraphScreen() {
   const [iconBusy, setIconBusy] = useState(false);
   const [iconMsg, setIconMsg] = useState<string | null>(null);
   // 狭い画面では凡例が地図を覆うので、最初は畳んでおく
+  const [expanded, setExpanded] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 900);
+
+  // 全画面表示中は Esc で閉じる
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpanded(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
 
   const graph = useMemo(() => buildGraph(state.notes, state.lexicon, opt), [state.notes, state.lexicon, opt]);
   const neighbors = sel ? [...neighborsOf(graph, sel.id)].filter((id) => id !== sel.id).map((id) => graph.nodes.find((n) => n.id === id)!).filter(Boolean) : [];
@@ -89,9 +98,13 @@ export function GraphScreen() {
         </div>
       </div>
 
-      <div className="graph-main">
+      <div className={`graph-main ${expanded ? 'expanded' : ''}`}>
         <div className="graph-stage">
-          <GraphCanvas graph={graph} layout={layout} selectedId={sel?.id} highlight={q} onSelect={setSel} iconOf={showIcons ? iconOf : undefined} />
+          <GraphCanvas graph={graph} layout={layout} selectedId={sel?.id} highlight={q} onSelect={setSel} iconOf={showIcons ? iconOf : undefined}
+            onBackgroundTap={() => setExpanded((v) => !v)} />
+          <button className="expand-btn" onClick={() => setExpanded((v) => !v)} title={expanded ? '元の大きさに戻す（Esc）' : '地図を全画面で表示'}>
+            {expanded ? <><Icon name="close" size={13} /> 閉じる</> : '⤢ 全画面'}
+          </button>
           {iconMsg && <div className="icon-toast small" onClick={() => setIconMsg(null)}>{iconMsg}</div>}
           <details className="legend" open={legendOpen} onToggle={(e) => setLegendOpen(e.currentTarget.open)}>
             <summary className="side-title">凡例</summary>
