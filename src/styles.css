@@ -335,6 +335,26 @@ div.hl-tag { background: var(--c-green); } div.hl-lexicon { background: var(--c-
 .graph-main { min-height: 0; }
 .graph-stage { min-height: 0; height: 100%; }
 .graph-screen .detail { max-height: 100%; }
+.legend summary { margin: 6px 0 2px; cursor: pointer; list-style: none; user-select: none; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::before { content: '▸ '; }
+.legend[open] summary::before { content: '▾ '; }
+
+/* graph: スマホ幅。地図の高さを確保し、凡例・件数・ズームが重ならないよう配置 */
+@media (max-width: 900px) {
+  .graph-screen { height: auto; min-height: 100%; padding: 12px 12px 24px; }
+  .graph-toolbar { gap: 8px; }
+  .graph-toolbar > .row { flex-wrap: wrap; gap: 6px; }
+  .graph-search { flex: 1 1 100%; margin-left: 0; }
+  .graph-main { grid-template-rows: auto auto; gap: 12px; }
+  .graph-stage { height: 62vh; min-height: 340px; }
+  .legend { top: 10px; bottom: auto; left: 10px; max-height: calc(100% - 70px); overflow: auto; padding: 2px 12px 6px; }
+  .legend:not([open]) { padding-bottom: 2px; }
+  .graph-status { top: 12px; bottom: auto; left: auto; right: 12px; }
+  .graph-hint { display: none; }
+  .icon-toast { top: auto; bottom: 56px; max-width: calc(100% - 24px); border-radius: 12px; text-align: center; }
+  .graph-screen .detail { max-height: none; }
+}
 
 /* ---------- AI ---------- */
 .ai-row { display: flex; align-items: center; gap: 10px; }

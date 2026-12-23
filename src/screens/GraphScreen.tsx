@@ -26,6 +26,8 @@ export function GraphScreen() {
   const [showIcons, setShowIcons] = useState(true);
   const [iconBusy, setIconBusy] = useState(false);
   const [iconMsg, setIconMsg] = useState<string | null>(null);
+  // 狭い画面では凡例が地図を覆うので、最初は畳んでおく
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 900);
 
   const graph = useMemo(() => buildGraph(state.notes, state.lexicon, opt), [state.notes, state.lexicon, opt]);
   const neighbors = sel ? [...neighborsOf(graph, sel.id)].filter((id) => id !== sel.id).map((id) => graph.nodes.find((n) => n.id === id)!).filter(Boolean) : [];
@@ -91,7 +93,8 @@ export function GraphScreen() {
         <div className="graph-stage">
           <GraphCanvas graph={graph} layout={layout} selectedId={sel?.id} highlight={q} onSelect={setSel} iconOf={showIcons ? iconOf : undefined} />
           {iconMsg && <div className="icon-toast small" onClick={() => setIconMsg(null)}>{iconMsg}</div>}
-          <div className="legend">
+          <details className="legend" open={legendOpen} onToggle={(e) => setLegendOpen(e.currentTarget.open)}>
+            <summary className="side-title">凡例</summary>
             <div className="side-title">ノード</div>
             <div><span className="dot dot-blue" /> メモ（色＝分類）</div>
             <div><span className="diamond" /> タグ{showIcons && <span className="muted">（緑の枠）</span>}</div>
@@ -101,8 +104,8 @@ export function GraphScreen() {
             <div><i className="ln ln-tag" /> タグ</div>
             <div><i className="ln ln-word" /> リリック語</div>
             <div><i className="ln ln-keyword" /> 共通キーワード</div>
-          </div>
-          <div className="graph-status muted small">{graph.nodes.length} ノード ・ {graph.edges.length} つながり ・ ドラッグで移動 / ホイールでズーム</div>
+          </details>
+          <div className="graph-status muted small">{graph.nodes.length} ノード ・ {graph.edges.length} つながり<span className="graph-hint"> ・ ドラッグで移動 / ホイールでズーム</span></div>
         </div>
 
         <aside className={`panel detail ${sel ? 'open' : ''}`}>
